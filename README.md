@@ -57,7 +57,7 @@ Applies `mne.io.Raw.filter` (FIR or IIR) with the chosen cut-offs and, if notch 
 | `phase` | string | `required` | FIR filter phase, only used when `method` is `fir`: `zero` (zero-phase, non-causal), `zero-double` (applied forward and backward, non-causal) or `minimum` (minimum-phase, causal). A blank value is rejected by MNE (`TypeError`). |
 | `fir_window` | string | `required` | Window for the FIR design: `hamming`, `hann` or `blackman`. A blank value is rejected by MNE (`TypeError`). |
 | `fir_design` | string | `required` | FIR design algorithm: `firwin` (`scipy.signal.firwin()`) or `firwin2` (`scipy.signal.firwin2()`). A blank value is rejected by MNE (`TypeError`). |
-| `skip_by_annotation` | string | `required` | Annotation description prefix at which the recording is split so that the segments are filtered independently (see `mne.io.Raw.filter`). Passed to `Raw.filter` as given, without parsing: MNE reads a string as one prefix, so a tuple written as text, such as `"('edge', 'bad_acq_skip')"`, is a single literal prefix that matches no annotation and the recording is not split. A blank value is rejected by MNE (`TypeError`). |
+| `skip_by_annotation` | string | `('edge', 'bad_acq_skip')` | Annotation description prefixes: segments whose description starts with one of them are not filtered and their neighbours are filtered separately (see `mne.io.Raw.filter`). Give the prefixes separated by commas, optionally in brackets or parentheses and quotes, e.g. `edge, bad_acq_skip` or `('edge', 'bad_acq_skip')`. Blank or absent: `edge` and `bad_acq_skip` (the MNE default); `[]`: no segment is skipped. |
 | `pad` | string | `required` | Padding mode for FIR filtering, only used when `method` is `fir`: any `numpy.pad()` mode, or `reflect_limited`. Blank passes `None` to MNE, which then pads with `edge`. |
 
 </details>
@@ -119,7 +119,7 @@ You need Singularity/Apptainer, which pulls the image `brainlifemeeg/mne:1.12.1`
 
 ## Configuration Parameters
 
-The input path is the config key `mne` (a raw `.fif` file); a missing or blank `mne` stops the App with an error message in `product.json`. The other keys are the filter parameters below. The App reads every one of them directly, so each must be present in `config.json` (an absent key raises a `KeyError`), and `load_config()` converts blank strings to `None` before use; the `config.json` shipped with the App holds example values, not defaults. A blank value works for `l_freq`, `h_freq`, `picks`, `notch`, `iir_params` and `pad`. For `method`, `phase`, `fir_window`, `fir_design` and `skip_by_annotation`, MNE rejects `None` with a `TypeError`, and so it does for `filter_length`, `l_trans_bandwidth` and `h_trans_bandwidth` when `method` is `fir`, so a value must be given.
+The input path is the config key `mne` (a raw `.fif` file); a missing or blank `mne` stops the App with an error message in `product.json`. The other keys are the filter parameters below. The App reads every one of them except `skip_by_annotation` directly, so each of those must be present in `config.json` (an absent key raises a `KeyError`; an absent `skip_by_annotation` behaves like a blank one), and `load_config()` converts blank strings to `None` before use; the `config.json` shipped with the App holds example values, not defaults. A blank value works for `l_freq`, `h_freq`, `picks`, `notch`, `iir_params` and `pad`. A blank `skip_by_annotation` selects the default `edge`, `bad_acq_skip`. For `method`, `phase`, `fir_window` and `fir_design`, MNE rejects `None` with a `TypeError`, and so it does for `filter_length`, `l_trans_bandwidth` and `h_trans_bandwidth` when `method` is `fir`, so a value must be given.
 
 | key | type | default | description |
 |---|---|---|---|
@@ -135,7 +135,7 @@ The input path is the config key `mne` (a raw `.fif` file); a missing or blank `
 | `phase` | string | `required` | FIR filter phase, only used when `method` is `fir`: `zero` (zero-phase, non-causal), `zero-double` (applied forward and backward, non-causal) or `minimum` (minimum-phase, causal). A blank value is rejected by MNE (`TypeError`). |
 | `fir_window` | string | `required` | Window for the FIR design: `hamming`, `hann` or `blackman`. A blank value is rejected by MNE (`TypeError`). |
 | `fir_design` | string | `required` | FIR design algorithm: `firwin` (`scipy.signal.firwin()`) or `firwin2` (`scipy.signal.firwin2()`). A blank value is rejected by MNE (`TypeError`). |
-| `skip_by_annotation` | string | `required` | Annotation description prefix at which the recording is split so that the segments are filtered independently (see `mne.io.Raw.filter`). Passed to `Raw.filter` as given, without parsing: MNE reads a string as one prefix, so a tuple written as text, such as `"('edge', 'bad_acq_skip')"`, is a single literal prefix that matches no annotation and the recording is not split. A blank value is rejected by MNE (`TypeError`). |
+| `skip_by_annotation` | string | `('edge', 'bad_acq_skip')` | Annotation description prefixes: segments whose description starts with one of them are not filtered and their neighbours are filtered separately (see `mne.io.Raw.filter`). Give the prefixes separated by commas, optionally in brackets or parentheses and quotes, e.g. `edge, bad_acq_skip` or `('edge', 'bad_acq_skip')`. Blank or absent: `edge` and `bad_acq_skip` (the MNE default); `[]`: no segment is skipped. |
 | `pad` | string | `required` | Padding mode for FIR filtering, only used when `method` is `fir`: any `numpy.pad()` mode, or `reflect_limited`. Blank passes `None` to MNE, which then pads with `edge`. |
 
 ## Technical Details
@@ -157,7 +157,7 @@ The report includes PSD calculations for both original and filtered data to visu
 
 Uses the MNE-Python `Report` class to create an interactive HTML report (`out_report/report.html`) with:
 
-- a figure titled "Filter Response" (currently the PSD plot of the filtered data; the filter frequency response itself is saved as `out_figs/filter_response.png` and shown in `product.json`);
+- a figure titled "Filter Response" (the frequency response of the band-pass filter, also saved as `out_figs/filter_response.png` and shown in `product.json`);
 - the original data summary and PSD;
 - the filtered data summary and PSD.
 

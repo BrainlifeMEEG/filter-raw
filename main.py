@@ -78,11 +78,22 @@ f = mne.filter.create_filter(
     fir_design=config['fir_design']
 )
 
-plt.figure()
-fig = plot_filter(f, sfreq)
+fig_filter = plot_filter(f, sfreq, show=False)
 fig_path = os.path.join('out_figs', 'filter_response.png')
-plt.savefig(fig_path)
-plt.close(fig)
+fig_filter.savefig(fig_path)
+plt.close(fig_filter)
+
+# == ANNOTATIONS SKIPPED BY THE FILTER ==
+# Segments whose annotation description starts with one of these prefixes are not
+# filtered (their neighbours are filtered separately). Raw.filter reads a string as a
+# single prefix, so a list written as text, e.g. "('edge', 'bad_acq_skip')", is split
+# into its items. Blank: MNE default ('edge', 'bad_acq_skip').
+skip_by_annotation = config.get('skip_by_annotation')
+if skip_by_annotation is None:
+    skip_by_annotation = ('edge', 'bad_acq_skip')
+elif isinstance(skip_by_annotation, str):
+    skip_by_annotation = [t.strip().strip("()[]'\" ").strip() for t in skip_by_annotation.split(',')]
+    skip_by_annotation = [t for t in skip_by_annotation if t]
 
 # == APPLY NOTCH FILTER (if specified) ==
 print("Applying bandpass/notch filter (may take a while for long recordings)...", flush=True)
@@ -103,7 +114,7 @@ raw.filter(
     phase=config['phase'],
     fir_window=config['fir_window'],
     fir_design=config['fir_design'],
-    skip_by_annotation=config['skip_by_annotation'],
+    skip_by_annotation=skip_by_annotation,
     pad=config['pad']
 )
 # == CREATE PSD PLOT ==
@@ -115,7 +126,7 @@ plt.close(fig)
 # == GENERATE REPORT ==
 print("Generating report (PSD computation on original and filtered data)...", flush=True)
 report = mne.Report(title='Filtering Report')
-report.add_figure(fig, title='Filter Response')
+report.add_figure(fig_filter, title='Filter Response')
 report.add_raw(raw_orig, 'Original Unfiltered Data', psd=True)
 report.add_raw(raw, 'Filtered Data', psd=True)
 report.save('out_report/report.html', overwrite=True, verbose=False)
