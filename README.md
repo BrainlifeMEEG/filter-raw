@@ -21,7 +21,7 @@ Applies `mne.io.Raw.filter` (FIR or IIR) with the chosen cut-offs and, if notch 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/raw` |
-| **Outputs** | `neuro/meeg/mne/raw` · `generic/image/png` · `report/html` |
+| **Outputs** | `neuro/meeg/mne/raw` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
 | **Resources** | 4 CPUs · 20 GB memory · 2 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.757](https://doi.org/10.25663/brainlife.app.757) |
@@ -37,7 +37,7 @@ Applies `mne.io.Raw.filter` (FIR or IIR) with the chosen cut-offs and, if notch 
 | Output | Datatype | Description |
 |---|---|---|
 | `out_dir` | `neuro/meeg/mne/raw` (tag `filt-raw`) | Filtered raw data (`raw.fif`). |
-| `out_figs` | `generic/image/png` | Filter frequency-response plot (`filter_response.png`) and PSD of the filtered data (`psd.png`). |
+| `out_figs` | — | Filter frequency-response plot (`filter_response.png`) and PSD of the filtered data (`psd.png`); not archived, shown in `product.json`. |
 | `out_report` | `report/html` | HTML report comparing original and filtered data (`report.html`). |
 
 <details>
@@ -72,7 +72,7 @@ Applies `mne.io.Raw.filter` (FIR or IIR) with the chosen cut-offs and, if notch 
 2. Select the input `mne`: a `neuro/meeg/mne/raw` dataset from your project.
 3. Set the pass-band edges `l_freq` and `h_freq`, optionally the `notch` frequencies, and any of the advanced filter parameters.
 4. Press **Execute**.
-5. The filtered raw data (`raw.fif`), the figures and the HTML report (`report.html`) are saved to your project.
+5. The filtered raw data (`raw.fif`) and the HTML report (`report.html`) are saved to your project; the figures are shown on the process page.
 
 ### Locally
 
