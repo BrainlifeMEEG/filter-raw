@@ -46,6 +46,7 @@ from brainlife_utils import (
     add_image_to_product,
     add_raw_info_to_product,
     ensure_output_dirs,
+    warnings_to_product,
     require_config_keys
 )
 
@@ -95,28 +96,34 @@ elif isinstance(skip_by_annotation, str):
     skip_by_annotation = [t.strip().strip("()[]'\" ").strip() for t in skip_by_annotation.split(',')]
     skip_by_annotation = [t for t in skip_by_annotation if t]
 
-# == APPLY NOTCH FILTER (if specified) ==
-print("Applying bandpass/notch filter (may take a while for long recordings)...", flush=True)
-if config['notch']:
-    config['notch'] = [int(x) for x in re.split("\\W+", config['notch'])]
-    raw.notch_filter(freqs=config['notch'], picks=config['picks'])
+product_items = []
 
-# == APPLY BANDPASS FILTER ==
-raw.filter(
-    picks=config['picks'],
-    l_freq=config['l_freq'],
-    h_freq=config['h_freq'],
-    filter_length=config['filter_length'],
-    l_trans_bandwidth=config['l_trans_bandwidth'],
-    h_trans_bandwidth=config['h_trans_bandwidth'],
-    method=config['method'],
-    iir_params=config['iir_params'],
-    phase=config['phase'],
-    fir_window=config['fir_window'],
-    fir_design=config['fir_design'],
-    skip_by_annotation=skip_by_annotation,
-    pad=config['pad']
-)
+# MNE's own warnings about the filters (e.g. "filter_length is longer than the
+# signal, distortion is likely" on a short segment between annotations) are shown
+# on brainlife.io, not only in the .err file.
+with warnings_to_product(product_items, prefix='Filter: '):
+    # == APPLY NOTCH FILTER (if specified) ==
+    print("Applying bandpass/notch filter (may take a while for long recordings)...", flush=True)
+    if config['notch']:
+        config['notch'] = [int(x) for x in re.split("\\W+", config['notch'])]
+        raw.notch_filter(freqs=config['notch'], picks=config['picks'])
+
+    # == APPLY BANDPASS FILTER ==
+    raw.filter(
+        picks=config['picks'],
+        l_freq=config['l_freq'],
+        h_freq=config['h_freq'],
+        filter_length=config['filter_length'],
+        l_trans_bandwidth=config['l_trans_bandwidth'],
+        h_trans_bandwidth=config['h_trans_bandwidth'],
+        method=config['method'],
+        iir_params=config['iir_params'],
+        phase=config['phase'],
+        fir_window=config['fir_window'],
+        fir_design=config['fir_design'],
+        skip_by_annotation=skip_by_annotation,
+        pad=config['pad']
+    )
 # == CREATE PSD PLOT ==
 fig = raw.compute_psd().plot(exclude='bads', show=False)
 fig.savefig(os.path.join('out_figs', 'psd.png'), dpi=100, bbox_inches='tight')
@@ -135,7 +142,7 @@ report.save('out_report/report.html', overwrite=True, verbose=False, open_browse
 raw.save('out_dir/raw.fif', overwrite=True)
 
 # == CREATE PRODUCT.JSON ==
-product_items = []
+# (product_items was started before filtering, to hold the filter warnings)
 
 # Add information messages
 add_info_to_product(product_items, f"Filter method: {config['method']}")
